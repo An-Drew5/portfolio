@@ -5,6 +5,7 @@ import { projects } from '@/content/projects';
 import { Card } from '@/components/ui/Card';
 import { StatusPill } from '@/components/ui/StatusPill';
 import { Button } from '@/components/ui/Button';
+import { TerminalWindow } from '@/components/ui/TerminalWindow';
 import {
   ArrowLeft,
   ExternalLink,
@@ -12,10 +13,7 @@ import {
   Terminal,
   Shield,
   Layers,
-  CheckCircle2,
-  Clock,
   Server,
-  FileCode,
 } from 'lucide-react';
 
 interface ProjectPageProps {
@@ -110,27 +108,83 @@ export default function ProjectCaseStudyPage({ params }: ProjectPageProps) {
         </div>
       </div>
 
-      {/* Architecture Diagram / Screenshot Placeholder */}
+      {/* Architecture Diagram / Example */}
       <div className="mb-12">
-        <Card
-          chrome
-          title={`architecture-spec :: ${project.slug}`}
-          badge={<span className="font-mono text-[10px] text-text-muted">Spec v1.2</span>}
-          className="bg-bg-secondary/90 border-border-strong overflow-hidden"
-        >
-          <div className="p-8 sm:p-12 text-center bg-gradient-to-b from-bg-tertiary/40 to-bg-secondary flex flex-col items-center justify-center min-h-[220px]">
-            <div className="w-12 h-12 rounded-xl bg-accent-muted border border-accent/30 flex items-center justify-center text-accent mb-4">
-              <Layers className="w-6 h-6" />
+        {project.example ? (
+          <TerminalWindow title={`example-lookup :: ${project.slug}`} badge="sample">
+            <div className="space-y-5">
+              <div>
+                <div className="text-xs text-text-muted mb-2">Request</div>
+                <code className="block overflow-x-auto rounded-md bg-bg-primary/70 p-3 text-xs text-emerald-400">
+                  <span className="text-accent">$ </span>
+                  {project.example.request}
+                </code>
+              </div>
+              <div>
+                <div className="text-xs text-text-muted mb-2">Lookup result</div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {[
+                    ['Package', `${project.example.ecosystem} / ${project.example.packageName}`],
+                    ['Version', project.example.version],
+                    ['Known vulnerabilities', String(project.example.vulnerabilityCount)],
+                    ['Source', project.example.source],
+                  ].map(([label, value]) => (
+                    <div key={label} className="rounded-md bg-bg-tertiary/60 border border-border-subtle p-3">
+                      <div className="text-[10px] text-text-muted mb-1">{label}</div>
+                      <div className="text-xs text-text-primary break-words">{value}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3 space-y-3">
+                  {project.example.vulnerabilities.map((vulnerability) => (
+                    <div
+                      key={vulnerability.id}
+                      className="rounded-md border border-border-subtle bg-bg-tertiary/40 p-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-text-primary">
+                          {vulnerability.id}
+                        </span>
+                        <span className="rounded bg-accent-muted px-2 py-0.5 text-[10px] text-accent">
+                          {vulnerability.severity}
+                        </span>
+                      </div>
+                      <div className="mt-2 text-xs text-text-secondary">
+                        Also known as: {vulnerability.aliases.join(', ')}
+                      </div>
+                      <div className="mt-1 text-xs text-text-secondary">
+                        Fixed in: {vulnerability.fixedIn.join(', ')}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-3 text-[11px] text-text-muted">
+                  {project.example.cached ? 'Served from cache' : 'Not served from cache'}
+                </p>
+              </div>
             </div>
-            <h4 className="font-mono text-sm font-semibold text-text-primary mb-2">
-              Architecture & System Topology
-            </h4>
-            <p className="font-mono text-xs text-text-secondary max-w-xl leading-relaxed">
-              {project.archDiagramPlaceholder ||
-                `Production topology: Client -> Edge Ingress -> Next.js / Express -> PostgreSQL with isolated schemas.`}
-            </p>
-          </div>
-        </Card>
+          </TerminalWindow>
+        ) : (
+          <Card
+            chrome
+            title={`architecture-spec :: ${project.slug}`}
+            badge={<span className="font-mono text-[10px] text-text-muted">Spec v1.2</span>}
+            className="bg-bg-secondary/90 border-border-strong overflow-hidden"
+          >
+            <div className="p-8 sm:p-12 text-center bg-gradient-to-b from-bg-tertiary/40 to-bg-secondary flex flex-col items-center justify-center min-h-[220px]">
+              <div className="w-12 h-12 rounded-xl bg-accent-muted border border-accent/30 flex items-center justify-center text-accent mb-4">
+                <Layers className="w-6 h-6" />
+              </div>
+              <h4 className="font-mono text-sm font-semibold text-text-primary mb-2">
+                Architecture & System Topology
+              </h4>
+              <p className="font-mono text-xs text-text-secondary max-w-xl leading-relaxed">
+                {project.archDiagramPlaceholder ||
+                  `Production topology: Client -> Edge Ingress -> Next.js / Express -> PostgreSQL with isolated schemas.`}
+              </p>
+            </div>
+          </Card>
+        )}
       </div>
 
       {/* Case Study Details Grid */}
@@ -155,7 +209,7 @@ export default function ProjectCaseStudyPage({ params }: ProjectPageProps) {
           </div>
           <h2 className="text-2xl font-bold text-text-primary">Engineering Ownership</h2>
           <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
-            {project.role}. {project.teamSize ? `Collaborated within a ${project.teamSize}.` : 'Led end-to-end implementation independently.'}
+            {project.role}
           </p>
         </section>
 
@@ -248,7 +302,7 @@ export default function ProjectCaseStudyPage({ params }: ProjectPageProps) {
         <section className="space-y-3 pt-4 border-t border-border-subtle">
           <div className="flex items-center gap-2 font-mono text-xs text-accent">
             <Terminal className="w-3.5 h-3.5" />
-            <span>05 // STACK & TOOLING</span>
+            <span>{`${project.phases ? '05' : '04'} // STACK & TOOLING`}</span>
           </div>
           <h2 className="text-2xl font-bold text-text-primary">Technologies Used</h2>
           <div className="flex flex-wrap gap-2 pt-1">
@@ -267,13 +321,34 @@ export default function ProjectCaseStudyPage({ params }: ProjectPageProps) {
         <section className="space-y-3 pt-4 border-t border-border-subtle">
           <div className="flex items-center gap-2 font-mono text-xs text-accent">
             <Terminal className="w-3.5 h-3.5" />
-            <span>06 // RESULT & CURRENT STATUS</span>
+            <span>{`${project.phases ? '06' : '05'} // RESULT & CURRENT STATUS`}</span>
           </div>
           <h2 className="text-2xl font-bold text-text-primary">Outcome & Deployment Status</h2>
           <div className="p-4 rounded-lg bg-bg-secondary border border-border-strong font-sans text-sm text-text-secondary leading-relaxed">
             {project.resultStatus}
           </div>
         </section>
+
+        {project.limitations && project.limitations.length > 0 && (
+          <section className="space-y-3 pt-4 border-t border-border-subtle">
+            <div className="flex items-center gap-2 font-mono text-xs text-accent">
+              <Terminal className="w-3.5 h-3.5" />
+              <span>{`${project.phases ? '07' : '06'} // CURRENT LIMITATIONS`}</span>
+            </div>
+            <h2 className="text-2xl font-bold text-text-primary">Known Limitations</h2>
+            <ul className="space-y-2">
+              {project.limitations.map((limitation) => (
+                <li
+                  key={limitation}
+                  className="flex items-start gap-2 text-sm text-text-secondary"
+                >
+                  <span className="font-mono text-accent">›</span>
+                  <span>{limitation}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
 
       {/* Navigation Footer */}

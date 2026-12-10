@@ -38,7 +38,7 @@ export function ProfilePhoto({ className, size = 'lg' }: ProfilePhotoProps) {
         <div className="relative w-full h-full rounded-xl overflow-hidden bg-bg-tertiary flex items-center justify-center">
           {!imageError ? (
             <Image
-              src="/images/andrews.jpg"
+              src="/andrews.png"
               alt="Andrews Oppong — Full-Stack & DevOps Engineer"
               fill
               sizes="(max-width: 640px) 224px, 256px"
