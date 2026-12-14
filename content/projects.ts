@@ -22,11 +22,93 @@ export interface Project {
   githubUrl?: string;
   repoPlaceholder?: string;
   archDiagramPlaceholder?: string;
+  example?: {
+    request: string;
+    ecosystem: string;
+    packageName: string;
+    version: string;
+    vulnerabilityCount: number;
+    vulnerabilities: {
+      id: string;
+      aliases: string[];
+      severity: string;
+      fixedIn: string[];
+    }[];
+    source: string;
+    cached: boolean;
+  };
+  limitations?: string[];
   phases?: ProjectPhase[];
   highlights: string[];
 }
 
 export const projects: Project[] = [
+  {
+    slug: 'pkgvuln',
+    title: 'pkgvuln: Vulnerability Lookup Service in Go',
+    shortDescription:
+      "A small Go HTTP service that returns known vulnerabilities for a package's ecosystem, name and version, backed by OSV.dev, with caching, bounded retries and graceful shutdown.",
+    category: 'Backend & Go Engineering',
+    status: 'in-progress',
+    featured: false,
+    role: 'Author: design, implementation, tests and CI',
+    problem:
+      'Checking whether a specific package version has known vulnerabilities means calling OSV.dev directly and dealing with pagination, rate limits, slow responses and upstream errors every time. pkgvuln puts that behind one stable endpoint with predictable JSON and honest error codes.',
+    keyDecisions: [
+      'A layered request pipeline: Requests pass through the HTTP server, a cache, a retry layer and then the OSV client. Each layer sits behind the same vuln.Source interface, so it can be tested in isolation and swapped without touching the others.',
+      'Standard library first: HTTP, JSON, logging and synchronization all use the standard library. The only external dependency is singleflight, which collapses identical concurrent cache misses into a single upstream call.',
+      'Every wait has a bound: One timeout caps each OSV request, a larger deadline caps the whole lookup including retries and pagination, and the HTTP write timeout adds a five-second margin so clients get a response rather than a dropped connection.',
+      'Failure handling that tells the truth: Timeouts, HTTP 429 and 5xx responses are retried with bounded backoff. If OSV asks for a wait longer than the retry limit, the service returns the rate-limit error immediately with the original hint instead of retrying early. Upstream failures map to 502 and upstream timeouts to 504, so callers can tell them apart from their own mistakes (400).',
+      'A small, safe cache: Successful results are cached in memory with a TTL and FIFO eviction at a fixed entry limit, guarded by a read-write mutex. Failures are never cached.',
+      'Errors that do not leak: Clients receive stable error codes and safe messages. Panic values and stack traces are logged on the server and never returned.',
+      'Graceful shutdown: On the first SIGINT or SIGTERM the service marks itself unready so a load balancer stops sending traffic, waits a drain delay, then waits for in-flight requests. A second signal forces exit.',
+      'Quality gates from day one: GitHub Actions runs gofmt, go vet, build, race-enabled tests with coverage and golangci-lint on every push. Third-party actions are pinned to commit SHAs, and Dependabot checks Go modules and Actions weekly.',
+    ],
+    stack: [
+      'Go',
+      'net/http',
+      'singleflight',
+      'OSV.dev API',
+      'GitHub Actions',
+      'golangci-lint',
+      'Dependabot',
+    ],
+    resultStatus:
+      'The core service is implemented and tested: input validation, the OSV client, retry and failure handling, the cache, the HTTP API with health and readiness endpoints, and CI. Hardening and release work, including containerization, is still ahead.',
+    githubUrl: 'https://github.com/An-Drew5/go_',
+    archDiagramPlaceholder:
+      'HTTP server -> cache -> retry layer -> OSV client',
+    example: {
+      request:
+        'curl "http://localhost:8080/v1/vulns?ecosystem=npm&name=lodash&version=4.17.20"',
+      ecosystem: 'npm',
+      packageName: 'lodash',
+      version: '4.17.20',
+      vulnerabilityCount: 1,
+      vulnerabilities: [
+        {
+          id: 'OSV-1',
+          aliases: ['CVE-2026-0001'],
+          severity: 'CVSS_V3',
+          fixedIn: ['4.17.21'],
+        },
+      ],
+      source: 'osv.dev',
+      cached: false,
+    },
+    limitations: [
+      'No authentication and no persistent database',
+      'No rate limiting of its own callers; it only handles limits returned by OSV',
+      'The cache is per instance and is lost on restart',
+      'OSV.dev is the only data source, with no fallback',
+    ],
+    highlights: [
+      'A layered request pipeline',
+      'Timeouts, HTTP 429 and 5xx responses are retried with bounded backoff.',
+      'Successful results are cached in memory with a TTL and FIFO eviction at a fixed entry limit',
+      'race-enabled tests with coverage',
+    ],
+  },
   {
     slug: 'arrow-devops',
     title: 'Arrow: Production Self-Hosting on Hardened RHEL',
